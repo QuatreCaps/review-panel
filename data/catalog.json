@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T14:38:30.254Z",
+  "updatedAt": "2026-12-14T16:13:48.844Z",
   "clientes": {
     "INIZIA": {
       "Spa": {
@@ -93,6 +93,73 @@
             "archivo": "01_View_R.jpg",
             "key": "INIZIA/Spa/1º Phase/01_View_R.jpg",
             "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/1º Phase/01_View_R.jpg"
+          }
+        ],
+        "Second Phase": [
+          {
+            "archivo": "01_View_A.jpg",
+            "key": "INIZIA/Spa/Second Phase/01_View_A.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/01_View_A.jpg"
+          },
+          {
+            "archivo": "02_View_B.jpg",
+            "key": "INIZIA/Spa/Second Phase/02_View_B.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/02_View_B.jpg"
+          },
+          {
+            "archivo": "03_View_C.jpg",
+            "key": "INIZIA/Spa/Second Phase/03_View_C.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/03_View_C.jpg"
+          },
+          {
+            "archivo": "04_View_D.jpg",
+            "key": "INIZIA/Spa/Second Phase/04_View_D.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/04_View_D.jpg"
+          },
+          {
+            "archivo": "05_View_E.jpg",
+            "key": "INIZIA/Spa/Second Phase/05_View_E.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/05_View_E.jpg"
+          },
+          {
+            "archivo": "06_View_G.jpg",
+            "key": "INIZIA/Spa/Second Phase/06_View_G.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/06_View_G.jpg"
+          },
+          {
+            "archivo": "07_View_J.jpg",
+            "key": "INIZIA/Spa/Second Phase/07_View_J.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/07_View_J.jpg"
+          },
+          {
+            "archivo": "08_View_K.jpg",
+            "key": "INIZIA/Spa/Second Phase/08_View_K.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/08_View_K.jpg"
+          },
+          {
+            "archivo": "09_View_L.jpg",
+            "key": "INIZIA/Spa/Second Phase/09_View_L.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/09_View_L.jpg"
+          },
+          {
+            "archivo": "10_View_M.jpg",
+            "key": "INIZIA/Spa/Second Phase/10_View_M.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/10_View_M.jpg"
+          },
+          {
+            "archivo": "11_View_N.jpg",
+            "key": "INIZIA/Spa/Second Phase/11_View_N.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/11_View_N.jpg"
+          },
+          {
+            "archivo": "12_View_P.jpg",
+            "key": "INIZIA/Spa/Second Phase/12_View_P.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/12_View_P.jpg"
+          },
+          {
+            "archivo": "13_View_R.jpg",
+            "key": "INIZIA/Spa/Second Phase/13_View_R.jpg",
+            "url": "https://pub-c85efcf426294592952e153c000080b9.r2.dev/INIZIA/Spa/Second Phase/13_View_R.jpg"
           }
         ]
       }
