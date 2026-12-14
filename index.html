@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Workspace de Revisión de Imagen</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg: #0f1117;
@@ -200,9 +201,19 @@
       background: var(--panel-2);
       color: var(--text);
       font-size: 12px;
+      font-weight: 600;
       padding: 6px 10px;
       border-radius: 8px;
       cursor: pointer;
+    }
+
+    .btn-icon:hover:not(:disabled) {
+      background: #2b3244;
+    }
+
+    .btn-icon:disabled {
+      opacity: 0.6;
+      cursor: wait;
     }
 
     .thumbs-bar {
@@ -430,6 +441,7 @@
       </div>
       <button type="button" class="btn-approve" id="btn-approve-phase">Aprobar fase</button>
       <button type="button" class="btn-icon" id="btn-download" title="Descargar imagen con anotaciones">PNG</button>
+      <button type="button" class="btn-icon" id="btn-download-pdf" title="Descargar PDF con las imágenes (seleccionadas o todas las de la fase)">PDF</button>
     </div>
   </header>
 
@@ -996,6 +1008,131 @@
         link.click();
       } catch (err) {
         alert("No se pudo exportar la imagen (revisa la configuracion CORS en tu bucket R2).");
+      }
+    });
+
+    async function fetchImageAsDataUrl(item) {
+      const activeItem = getCurrentImageItem();
+      const anns = getAnnotations(item.key);
+      if (activeItem && activeItem.key === item.key && anns.length > 0 && baseImage) {
+        return {
+          dataUrl: canvas.toDataURL("image/jpeg", 0.92),
+          width: canvas.width,
+          height: canvas.height
+        };
+      }
+
+      const res = await fetch(item.url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("No se pudo decodificar la imagen"));
+          im.src = objectUrl;
+        });
+
+        const tempCanvas = document.createElement("canvas");
+        const maxW = 1600;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        tempCanvas.width = Math.max(1, Math.round(img.width * scale));
+        tempCanvas.height = Math.max(1, Math.round(img.height * scale));
+        const tCtx = tempCanvas.getContext("2d");
+        tCtx.drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
+
+        let pinCounter = 1;
+        for (const ann of anns) {
+          drawSingleAnnotation(tCtx, ann, ann.type === "pin" ? pinCounter++ : null);
+        }
+
+        return {
+          dataUrl: tempCanvas.toDataURL("image/jpeg", 0.92),
+          width: tempCanvas.width,
+          height: tempCanvas.height
+        };
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    document.getElementById("btn-download-pdf").addEventListener("click", async () => {
+      const pdfBtn = document.getElementById("btn-download-pdf");
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("No se pudo cargar el generador de PDF.");
+        return;
+      }
+
+      const phaseItems = getCurrentItems();
+      const selectedItems = phaseItems.filter((it) => state.selectedKeys.has(it.key));
+      const targetItems = selectedItems.length > 0 ? selectedItems : phaseItems;
+
+      if (!targetItems.length) {
+        alert("No hay imagenes para exportar a PDF.");
+        return;
+      }
+
+      const originalText = pdfBtn.textContent;
+      pdfBtn.disabled = true;
+      pdfBtn.textContent = "Generando PDF...";
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        let addedPages = 0;
+
+        for (let i = 0; i < targetItems.length; i++) {
+          const item = targetItems[i];
+          try {
+            const imgData = await fetchImageAsDataUrl(item);
+            if (addedPages > 0) doc.addPage();
+            addedPages++;
+
+            doc.setFillColor(15, 17, 23);
+            doc.rect(0, 0, pageW, pageH, "F");
+
+            doc.setTextColor(243, 244, 246);
+            doc.setFontSize(11);
+            doc.text(
+              (state.project || "Proyecto") + " · " + (state.phase || "Fase") + " · " + (item.archivo || "Imagen"),
+              12,
+              10
+            );
+
+            const marginX = 12;
+            const topY = 15;
+            const bottomMargin = 10;
+            const availW = pageW - marginX * 2;
+            const availH = pageH - topY - bottomMargin;
+            const ratio = Math.min(availW / imgData.width, availH / imgData.height);
+            const drawW = imgData.width * ratio;
+            const drawH = imgData.height * ratio;
+            const drawX = (pageW - drawW) / 2;
+            const drawY = topY + (availH - drawH) / 2;
+
+            doc.addImage(imgData.dataUrl, "JPEG", drawX, drawY, drawW, drawH);
+          } catch (imgErr) {
+            console.warn("No se pudo incluir en PDF:", item.archivo, imgErr);
+          }
+        }
+
+        if (addedPages === 0) {
+          alert("No se pudo descargar ninguna imagen en el PDF (revisa CORS en R2 si el error persiste).");
+          return;
+        }
+
+        const safeProject = (state.project || "proyecto").replace(/[^a-zA-Z0-9_-]+/g, "_");
+        const safePhase = (state.phase || "fase").replace(/[^a-zA-Z0-9_-]+/g, "_");
+        doc.save(safeProject + "-" + safePhase + "-imagenes.pdf");
+      } catch (err) {
+        alert("Error al generar el PDF: " + err.message);
+      } finally {
+        pdfBtn.disabled = false;
+        pdfBtn.textContent = originalText;
       }
     });
 
