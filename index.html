@@ -1,65 +1,50 @@
+<div id="catalog-app">Cargando catálogo...</div>
 
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Review Panel — Phase Tabs</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 2rem;
+<script>
+  async function loadCatalog() {
+    const container = document.getElementById("catalog-app");
+    try {
+      const res = await fetch("./data/catalog.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("No se pudo cargar data/catalog.json");
+      const data = await res.json();
+      const clientes = data.clientes || {};
+
+      const clienteNames = Object.keys(clientes);
+      if (clienteNames.length === 0) {
+        container.innerHTML = "<p>No hay imágenes catalogadas todavía.</p>";
+        return;
+      }
+
+      container.innerHTML = clienteNames.map((cliente) => {
+        const proyectos = clientes[cliente] || {};
+        const proyectosHtml = Object.keys(proyectos).map((proyecto) => {
+          const fases = proyectos[proyecto] || {};
+          const fasesHtml = Object.keys(fases).map((fase) => {
+            const items = fases[fase] || [];
+            const imgsHtml = items.map((item) => `
+              <figure style="margin:0;">
+                <img src="${item.url}" alt="${item.archivo}" style="max-width:220px;display:block;border-radius:6px;" />
+                <figcaption style="font-size:12px;">${item.archivo}</figcaption>
+              </figure>
+            `).join("");
+
+            return `
+              <div style="margin:12px 0;">
+                <h4>Fase: ${fase}</h4>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;">${imgsHtml}</div>
+              </div>
+            `;
+          }).join("");
+
+          return `<section style="margin-bottom:20px;"><h3>Proyecto: ${proyecto}</h3>${fasesHtml}</section>`;
+        }).join("");
+
+        return `<article style="margin-bottom:28px;"><h2>Cliente: ${cliente}</h2>${proyectosHtml}</article>`;
+      }).join("");
+    } catch (err) {
+      container.innerHTML = `<p>Error cargando el catálogo: ${err.message}</p>`;
     }
-    .phase-tabs {
-      display: inline-flex;
-      gap: 8px;
-      background: #1e293b;
-      padding: 6px;
-      border-radius: 10px;
-    }
-    .phase-tab {
-      background: transparent;
-      color: #94a3b8;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 0.95rem;
-    }
-    .phase-tab.is-active {
-      background: #3b82f6;
-      color: #ffffff;
-    }
-  </style>
-</head>
-<body>
-  <h1>Panel de Revisión</h1>
+  }
 
-  <div id="phase-tabs" class="phase-tabs" role="tablist" aria-label="Fases de revisión">
-    <button class="phase-tab is-active" type="button" data-phase="1">Phase 1</button>
-    <button class="phase-tab" type="button" data-phase="2">Phase 2</button>
-    <button class="phase-tab" type="button" data-phase="3">Final</button>
-  </div>
-
-  <p id="current-phase-text">Fase activa: Phase 1</p>
-
-  <script>
-    const tabsContainer = document.getElementById("phase-tabs");
-    const statusText = document.getElementById("current-phase-text");
-
-    tabsContainer.addEventListener("click", (event) => {
-      const btn = event.target.closest(".phase-tab");
-      if (!btn) return;
-
-      tabsContainer.querySelectorAll(".phase-tab").forEach((tab) => {
-        tab.classList.remove("is-active");
-      });
-      btn.classList.add("is-active");
-
-      statusText.textContent = `Fase activa: ${btn.textContent}`;
-    });
-  </script>
-</body>
-</html>
+  loadCatalog();
+</script>
