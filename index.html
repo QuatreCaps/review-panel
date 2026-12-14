@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Workspace de Revisión de Imagen</title>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg: #0f1117;
@@ -216,7 +215,6 @@
       cursor: wait;
     }
 
-    /* Cuerpo principal: columna de miniaturas a la izquierda + lienzo a la derecha */
     .workspace-body {
       flex: 1;
       display: flex;
@@ -586,6 +584,16 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function sanitizePdfText(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\x20-\x7E]/g, " ")
+        .replace(/\\/g, "\\\\")
+        .replace(/\(/g, "\\(")
+        .replace(/\)/g, "\\)");
     }
 
     function getPhaseKey() {
@@ -1053,60 +1061,193 @@
       }
     });
 
-    async function fetchImageAsDataUrl(item) {
+    function loadCorsImage(url) {
+      return new Promise((resolve) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = url + (url.indexOf("?") === -1 ? "?t=" : "&t=") + Date.now();
+      });
+    }
+
+    async function getJpegBytesForItem(item) {
       const activeItem = getCurrentImageItem();
       const anns = getAnnotations(item.key);
+
       if (activeItem && activeItem.key === item.key && anns.length > 0 && baseImage) {
-        return {
-          dataUrl: canvas.toDataURL("image/jpeg", 0.92),
-          width: canvas.width,
-          height: canvas.height
-        };
+        try {
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+          const base64 = dataUrl.split(",")[1];
+          const bin = atob(base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return { bytes: bytes, width: canvas.width, height: canvas.height };
+        } catch (_) {}
       }
 
-      const res = await fetch(item.url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const blob = await res.blob();
-      const objectUrl = URL.createObjectURL(blob);
+      const im = await loadCorsImage(item.url);
+      if (!im || !im.naturalWidth || !im.naturalHeight) return null;
 
       try {
-        const img = await new Promise((resolve, reject) => {
-          const im = new Image();
-          im.onload = () => resolve(im);
-          im.onerror = () => reject(new Error("No se pudo decodificar la imagen"));
-          im.src = objectUrl;
-        });
-
         const tempCanvas = document.createElement("canvas");
-        const maxW = 1600;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        tempCanvas.width = Math.max(1, Math.round(img.width * scale));
-        tempCanvas.height = Math.max(1, Math.round(img.height * scale));
+        const maxW = 1400;
+        const scale = im.naturalWidth > maxW ? maxW / im.naturalWidth : 1;
+        tempCanvas.width = Math.max(1, Math.round(im.naturalWidth * scale));
+        tempCanvas.height = Math.max(1, Math.round(im.naturalHeight * scale));
         const tCtx = tempCanvas.getContext("2d");
-        tCtx.drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
+        tCtx.drawImage(im, 0, 0, tempCanvas.width, tempCanvas.height);
 
         let pinCounter = 1;
         for (const ann of anns) {
           drawSingleAnnotation(tCtx, ann, ann.type === "pin" ? pinCounter++ : null);
         }
 
-        return {
-          dataUrl: tempCanvas.toDataURL("image/jpeg", 0.92),
-          width: tempCanvas.width,
-          height: tempCanvas.height
-        };
-      } finally {
-        URL.revokeObjectURL(objectUrl);
+        const dataUrl = tempCanvas.toDataURL("image/jpeg", 0.9);
+        const base64 = dataUrl.split(",")[1];
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return { bytes: bytes, width: tempCanvas.width, height: tempCanvas.height };
+      } catch (_) {
+        return null;
       }
+    }
+
+    function buildPdfBlob(pagesData) {
+      const encoder = new TextEncoder();
+      const parts = [];
+      let totalLen = 0;
+      const offsets = [0];
+
+      function pushStr(s) {
+        const b = encoder.encode(s);
+        parts.push(b);
+        totalLen += b.length;
+      }
+      function pushBytes(b) {
+        parts.push(b);
+        totalLen += b.length;
+      }
+
+      pushStr("%PDF-1.4\n");
+
+      const pageW = 842;
+      const pageH = 595;
+      const objects = [];
+      let nextObjId = 1;
+
+      const catalogId = nextObjId++;
+      const pagesId = nextObjId++;
+
+      const builtPages = [];
+      for (const p of pagesData) {
+        const pageObjId = nextObjId++;
+        const contentObjId = nextObjId++;
+        const imgObjId = p.img ? nextObjId++ : null;
+        builtPages.push({ p: p, pageObjId: pageObjId, contentObjId: contentObjId, imgObjId: imgObjId });
+      }
+
+      objects.push({
+        id: catalogId,
+        body: "<< /Type /Catalog /Pages " + pagesId + " 0 R >>\n"
+      });
+
+      const kidsStr = builtPages.map((bp) => bp.pageObjId + " 0 R").join(" ");
+      objects.push({
+        id: pagesId,
+        body: "<< /Type /Pages /Kids [" + kidsStr + "] /Count " + builtPages.length + " >>\n"
+      });
+
+      for (const bp of builtPages) {
+        const titleLine = sanitizePdfText(
+          (state.project || "Proyecto") + " - " + (state.phase || "Fase") + " - " + (bp.p.archivo || "Imagen") + " (" + bp.p.indexLabel + ")"
+        );
+        const urlLine = sanitizePdfText(bp.p.url || "");
+
+        let streamCmds = "q\n0.06 0.07 0.10 rg\n0 0 " + pageW + " " + pageH + " re f\n";
+        streamCmds += "0.95 0.96 0.97 rg\nBT /F1 11 Tf 28 " + (pageH - 24) + " Td (" + titleLine + ") Tj ET\n";
+
+        if (bp.p.img) {
+          const maxBoxW = pageW - 56;
+          const maxBoxH = pageH - 68;
+          const ratio = Math.min(maxBoxW / bp.p.img.width, maxBoxH / bp.p.img.height);
+          const drawW = Math.max(20, bp.p.img.width * ratio);
+          const drawH = Math.max(20, bp.p.img.height * ratio);
+          const drawX = (pageW - drawW) / 2;
+          const drawY = 24 + (maxBoxH - drawH) / 2;
+
+          streamCmds += "q " + drawW.toFixed(2) + " 0 0 " + drawH.toFixed(2) + " " + drawX.toFixed(2) + " " + drawY.toFixed(2) + " cm /Im1 Do Q\n";
+        } else {
+          streamCmds += "0.75 0.78 0.84 rg\nBT /F1 12 Tf 28 " + (pageH / 2) + " Td (Imagen no embebida por CORS - URL: " + urlLine + ") Tj ET\n";
+        }
+        streamCmds += "Q\n";
+
+        const streamBytes = encoder.encode(streamCmds);
+        const resDict = bp.p.img
+          ? "<< /ProcSet [/PDF /Text /ImageC] /XObject << /Im1 " + bp.imgObjId + " 0 R >> >>"
+          : "<< /ProcSet [/PDF /Text] >>";
+
+        objects.push({
+          id: bp.pageObjId,
+          body: "<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + pageW + " " + pageH + "] /Resources " + resDict + " /Contents " + bp.contentObjId + " 0 R >>\n"
+        });
+
+        const cHeader = encoder.encode("<< /Length " + streamBytes.length + " >>\nstream\n");
+        const cFooter = encoder.encode("\nendstream\n");
+        const contentCombined = new Uint8Array(cHeader.length + streamBytes.length + cFooter.length);
+        contentCombined.set(cHeader, 0);
+        contentCombined.set(streamBytes, cHeader.length);
+        contentCombined.set(cFooter, cHeader.length + streamBytes.length);
+
+        objects.push({
+          id: bp.contentObjId,
+          rawBytes: contentCombined
+        });
+
+        if (bp.p.img) {
+          const iHeader = encoder.encode(
+            "<< /Type /XObject /Subtype /Image /Width " + bp.p.img.width +
+            " /Height " + bp.p.img.height +
+            " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bp.p.img.bytes.length + " >>\nstream\n"
+          );
+          const iFooter = encoder.encode("\nendstream\n");
+          const imgCombined = new Uint8Array(iHeader.length + bp.p.img.bytes.length + iFooter.length);
+          imgCombined.set(iHeader, 0);
+          imgCombined.set(bp.p.img.bytes, iHeader.length);
+          imgCombined.set(iFooter, iHeader.length + bp.p.img.bytes.length);
+
+          objects.push({
+            id: bp.imgObjId,
+            rawBytes: imgCombined
+          });
+        }
+      }
+
+      objects.sort((a, b) => a.id - b.id);
+
+      for (const obj of objects) {
+        offsets[obj.id] = totalLen;
+        pushStr(obj.id + " 0 obj\n");
+        if (obj.rawBytes) pushBytes(obj.rawBytes);
+        else pushStr(obj.body);
+        pushStr("endobj\n");
+      }
+
+      const xrefPos = totalLen;
+      pushStr("xref\n0 " + (objects.length + 1) + "\n");
+      pushStr("0000000000 65535 f \n");
+      for (let i = 1; i <= objects.length; i++) {
+        const off = String(offsets[i] || 0).padStart(10, "0");
+        pushStr(off + " 00000 n \n");
+      }
+      pushStr("trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF");
+
+      return new Blob(parts, { type: "application/pdf" });
     }
 
     document.getElementById("btn-download-pdf").addEventListener("click", async () => {
       const pdfBtn = document.getElementById("btn-download-pdf");
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        alert("No se pudo cargar el generador de PDF.");
-        return;
-      }
-
       const targetItems = getCurrentItems();
 
       if (!targetItems.length) {
@@ -1119,57 +1260,32 @@
       pdfBtn.textContent = "Generando PDF...";
 
       try {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-        const pageW = doc.internal.pageSize.getWidth();
-        const pageH = doc.internal.pageSize.getHeight();
-        let addedPages = 0;
-
+        const pagesData = [];
         for (let i = 0; i < targetItems.length; i++) {
           const item = targetItems[i];
-          try {
-            const imgData = await fetchImageAsDataUrl(item);
-            if (addedPages > 0) doc.addPage();
-            addedPages++;
-
-            doc.setFillColor(15, 17, 23);
-            doc.rect(0, 0, pageW, pageH, "F");
-
-            doc.setTextColor(243, 244, 246);
-            doc.setFontSize(11);
-            doc.text(
-              (state.project || "Proyecto") + " · " + (state.phase || "Fase") + " · " + (item.archivo || "Imagen") + " (" + (i + 1) + "/" + targetItems.length + ")",
-              12,
-              10
-            );
-
-            const marginX = 12;
-            const topY = 15;
-            const bottomMargin = 10;
-            const availW = pageW - marginX * 2;
-            const availH = pageH - topY - bottomMargin;
-            const ratio = Math.min(availW / imgData.width, availH / imgData.height);
-            const drawW = imgData.width * ratio;
-            const drawH = imgData.height * ratio;
-            const drawX = (pageW - drawW) / 2;
-            const drawY = topY + (availH - drawH) / 2;
-
-            doc.addImage(imgData.dataUrl, "JPEG", drawX, drawY, drawW, drawH);
-          } catch (imgErr) {
-            console.warn("No se pudo incluir en PDF:", item.archivo, imgErr);
-          }
+          pdfBtn.textContent = "PDF " + (i + 1) + "/" + targetItems.length;
+          const img = await getJpegBytesForItem(item);
+          pagesData.push({
+            archivo: item.archivo,
+            url: item.url,
+            indexLabel: (i + 1) + "/" + targetItems.length,
+            img: img
+          });
         }
 
-        if (addedPages === 0) {
-          alert("No se pudo descargar ninguna imagen en el PDF (revisa CORS en R2 si el error persiste).");
-          return;
-        }
-
+        const pdfBlob = buildPdfBlob(pagesData);
+        const blobUrl = URL.createObjectURL(pdfBlob);
+        const link = document.createElement("a");
         const safeProject = (state.project || "proyecto").replace(/[^a-zA-Z0-9_-]+/g, "_");
         const safePhase = (state.phase || "fase").replace(/[^a-zA-Z0-9_-]+/g, "_");
-        doc.save(safeProject + "-" + safePhase + "-todas.pdf");
+        link.href = blobUrl;
+        link.download = safeProject + "-" + safePhase + "-todas.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
       } catch (err) {
-        alert("Error al generar el PDF: " + err.message);
+        alert("No se pudo generar el PDF: " + err.message);
       } finally {
         pdfBtn.disabled = false;
         pdfBtn.textContent = originalText;
