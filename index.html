@@ -3,415 +3,1025 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel de Revisión — QuatreCaps</title>
+  <title>Workspace de Revisión de Imagen — QuatreCaps</title>
   <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --panel-2: #1f2430;
+      --border: #2c3345;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #f3f4f6;
-      color: #111827;
-      padding: 20px;
-    }
-    .page-wrap {
-      max-width: 1280px;
-      margin: 0 auto;
-    }
-    h1 { margin: 0 0 16px; font-size: 24px; }
-    h2 { margin: 24px 0 10px; font-size: 20px; }
-    h3 { margin: 16px 0 8px; font-size: 17px; }
-    h4 { margin: 12px 0 8px; font-size: 15px; color: #374151; }
-
-    #selection-bar {
-      display: none;
-      position: sticky;
-      top: 12px;
-      z-index: 20;
-      background: #111827;
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-    }
-
-    .grid-images {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
-    }
-
-    .img-card {
-      margin: 0;
-      border: 2px solid #e5e7eb;
-      padding: 8px;
-      border-radius: 8px;
-      background: #fff;
-      transition: border-color 0.15s ease;
-    }
-    .img-card.is-selected {
-      border-color: #2563eb;
-    }
-    .img-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .img-card img {
-      width: 100%;
-      height: 150px;
-      object-fit: cover;
-      display: block;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .img-card figcaption {
-      font-size: 12px;
-      margin-top: 6px;
-      word-break: break-word;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border-radius: 6px;
-    }
-    .btn-secondary {
-      padding: 6px 10px;
-      border: 1px solid #d1d5db;
-      background: #fff;
-      color: #111827;
-    }
-    .btn-dark {
-      padding: 6px 10px;
-      border: 1px solid #374151;
-      background: #1f2937;
-      color: #fff;
-    }
-    .btn-green {
-      padding: 6px 12px;
-      border: none;
-      background: #16a34a;
-      color: #fff;
-    }
-    .btn-red {
-      padding: 6px 12px;
-      border: none;
-      background: #dc2626;
-      color: #fff;
-    }
-
-    #draw-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.78);
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-box {
-      background: #fff;
-      color: #111827;
-      border-radius: 10px;
-      max-width: 96vw;
-      max-height: 94vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-    .modal-toolbar {
+
+    /* Barra superior del workspace */
+    .topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      border-bottom: 1px solid #e5e7eb;
-      background: #f9fafb;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
-    .modal-canvas-wrap {
-      overflow: auto;
-      padding: 14px;
+
+    .topbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      display: grid;
+      place-items: center;
+      color: #a5b4fc;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .project-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .project-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .project-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .status-badge.approved {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .selectors-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    select, button, input[type="range"] {
+      font-family: inherit;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .phase-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .phase-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .phase-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-switch {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .role-btn.active {
+      background: #2b3244;
+      color: #fff;
+    }
+
+    .btn-approve {
+      border: none;
+      background: var(--success);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-approve.approved {
+      background: #065f46;
+      color: #ecfdf5;
+    }
+
+    .btn-icon {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Tira / selección de imágenes de la fase */
+    .thumbs-bar {
+      background: #12151d;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .thumbs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .thumbs-list {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .thumb-card {
+      flex: 0 0 132px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .thumb-card.active-view {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.4);
+    }
+
+    .thumb-card.selected {
+      border-color: var(--warning);
+    }
+
+    .thumb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .thumb-top label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .thumb-card img {
+      width: 100%;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 5px;
+      background: #090b10;
+    }
+
+    .thumb-name {
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    /* Área principal del lienzo */
+    .stage-wrap {
+      flex: 1;
+      padding: 20px 16px 96px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #111827;
+      overflow: auto;
     }
-    #draw-canvas {
-      max-width: 100%;
-      max-height: 76vh;
-      background: #000;
-      border-radius: 4px;
-      touch-action: none;
+
+    .canvas-frame {
+      position: relative;
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #review-canvas {
+      display: block;
       cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Barra flotante inferior de herramientas */
+    .dock-wrap {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      max-width: 96vw;
+    }
+
+    .dock {
+      background: rgba(23, 26, 35, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .tool-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tool-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tool-btn:hover {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .tool-btn.active {
+      background: rgba(99, 102, 241, 0.22);
+      border-color: rgba(99, 102, 241, 0.55);
+      color: #fff;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+    }
+
+    .color-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .color-dot.active {
+      border-color: #fff;
+      transform: scale(1.12);
+    }
+
+    .size-dot {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .size-dot.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      max-width: 520px;
     }
   </style>
 </head>
 <body>
-  <div class="page-wrap">
-    <h1>Panel de Revisión</h1>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-dot">Q</div>
+      <div class="project-title-wrap">
+        <div class="project-title-row">
+          <span class="project-title" id="project-heading">Proyecto: Cargando...</span>
+          <span class="status-badge" id="status-badge">● Cambios solicitados</span>
+        </div>
+        <div class="selectors-inline">
+          <select id="select-client" title="Cliente"></select>
+          <select id="select-project" title="Proyecto"></select>
+        </div>
+      </div>
 
-    <div id="selection-bar">
-      <span id="selection-count">0 imágenes seleccionadas</span>
-      <button type="button" id="btn-clear-selection" class="btn-dark">Limpiar selección</button>
+      <div class="phase-tabs" id="phase-tabs"></div>
     </div>
 
-    <div id="catalog-app">Cargando catálogo...</div>
-  </div>
-
-  <div id="draw-modal">
-    <div class="modal-box">
-      <div class="modal-toolbar">
-        <strong id="draw-title" style="margin-right:auto;font-size:14px;">Anotar imagen</strong>
-        <label style="font-size:13px;display:flex;align-items:center;gap:4px;">
-          Color:
-          <input type="color" id="draw-color" value="#ef4444" />
-        </label>
-        <label style="font-size:13px;display:flex;align-items:center;gap:4px;">
-          Grosor:
-          <input type="range" id="draw-size" min="2" max="16" value="4" />
-        </label>
-        <button type="button" id="btn-undo" class="btn-secondary">Deshacer</button>
-        <button type="button" id="btn-clear-canvas" class="btn-secondary">Borrar trazos</button>
-        <button type="button" id="btn-download-img" class="btn-green">Descargar PNG</button>
-        <button type="button" id="btn-close-modal" class="btn-red">Cerrar</button>
+    <div class="topbar-right">
+      <div class="role-switch" title="Rol activo">
+        <button type="button" class="role-btn active" data-role="Cliente">Cliente</button>
+        <button type="button" class="role-btn" data-role="Estudio">Estudio</button>
       </div>
-      <div class="modal-canvas-wrap">
-        <canvas id="draw-canvas"></canvas>
+      <button type="button" class="btn-approve" id="btn-approve-phase">✓ Aprobar fase</button>
+      <button type="button" class="btn-icon" id="btn-download" title="Descargar imagen con anotaciones">⬇ PNG</button>
+    </div>
+  </header>
+
+  <section class="thumbs-bar">
+    <div class="thumbs-header">
+      <span id="catalog-meta">Cargando catálogo...</span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="selection-summary">0 seleccionadas</span>
+        <button type="button" class="tool-btn" id="btn-clear-selection">Limpiar selección</button>
+      </div>
+    </div>
+    <div class="thumbs-list" id="thumbs-list"></div>
+  </section>
+
+  <main class="stage-wrap">
+    <div class="canvas-frame" id="canvas-frame">
+      <canvas id="review-canvas"></canvas>
+      <div class="empty-state" id="empty-state" style="display:none;">
+        No hay imágenes disponibles en esta selección.
+      </div>
+    </div>
+  </main>
+
+  <div class="dock-wrap">
+    <div class="dock">
+      <div class="tool-group" title="Herramientas">
+        <button type="button" class="tool-btn active" data-tool="pin">① Pin</button>
+        <button type="button" class="tool-btn" data-tool="pen">✎ Trazo</button>
+        <button type="button" class="tool-btn" data-tool="arrow">↗ Flecha</button>
+        <button type="button" class="tool-btn" data-tool="circle">○ Círculo</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="tool-group" title="Colores">
+        <button type="button" class="color-dot active" data-color="#ef4444" style="background:#ef4444;"></button>
+        <button type="button" class="color-dot" data-color="#f59e0b" style="background:#f59e0b;"></button>
+        <button type="button" class="color-dot" data-color="#3b82f6" style="background:#3b82f6;"></button>
+        <button type="button" class="color-dot" data-color="#10b981" style="background:#10b981;"></button>
+        <button type="button" class="color-dot" data-color="#ffffff" style="background:#ffffff;"></button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="tool-group" title="Grosor">
+        <button type="button" class="size-dot" data-size="2">Fino</button>
+        <button type="button" class="size-dot active" data-size="4">Medio</button>
+        <button type="button" class="size-dot" data-size="8">Grueso</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="btn-undo" title="Deshacer">↶ Deshacer</button>
+        <button type="button" class="tool-btn" id="btn-clear-annotations" title="Borrar anotaciones de esta imagen">🗑 Borrar</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="btn-zoom-out">−</button>
+        <span id="zoom-label" style="font-size:12px;min-width:44px;text-align:center;">100%</span>
+        <button type="button" class="tool-btn" id="btn-zoom-in">+</button>
+        <button type="button" class="tool-btn" id="btn-zoom-fit">Ajustar</button>
       </div>
     </div>
   </div>
 
   <script>
-    const selectedKeys = new Set();
-    const selectionBar = document.getElementById("selection-bar");
-    const selectionCount = document.getElementById("selection-count");
-    const btnClearSelection = document.getElementById("btn-clear-selection");
+    const state = {
+      catalog: null,
+      client: "",
+      project: "",
+      phase: "",
+      activeImageKey: "",
+      selectedKeys: new Set(),
+      role: "Cliente",
+      approvedPhases: new Set(),
+      tool: "pin",
+      color: "#ef4444",
+      lineWidth: 4,
+      zoom: 1,
+      fitMode: true,
+      annotationsByImage: {} // imageKey -> array de objetos { type, color, lineWidth, ... }
+    };
 
-    const modal = document.getElementById("draw-modal");
-    const canvas = document.getElementById("draw-canvas");
+    const canvas = document.getElementById("review-canvas");
     const ctx = canvas.getContext("2d");
-    const drawTitle = document.getElementById("draw-title");
-    const drawColor = document.getElementById("draw-color");
-    const drawSize = document.getElementById("draw-size");
+    const emptyState = document.getElementById("empty-state");
 
-    let currentFileName = "anotacion.png";
-    let drawing = false;
-    let historyStack = [];
+    let baseImage = null;
+    let baseWidth = 960;
+    let baseHeight = 540;
+    let isDrawing = false;
+    let currentStroke = null;
+    let previewShape = null;
 
-    function updateSelectionUI() {
-      const count = selectedKeys.size;
-      selectionCount.textContent = count === 1 ? "1 imagen seleccionada" : `${count} imágenes seleccionadas`;
-      selectionBar.style.display = count > 0 ? "flex" : "none";
+    function getPhaseKey() {
+      return `${state.client}::${state.project}::${state.phase}`;
     }
 
-    btnClearSelection.addEventListener("click", () => {
-      selectedKeys.clear();
-      document.querySelectorAll(".img-select-checkbox").forEach((cb) => {
-        cb.checked = false;
-        cb.closest(".img-card")?.classList.remove("is-selected");
+    function getCurrentItems() {
+      const p = state.catalog?.clientes?.[state.client]?.[state.project]?.[state.phase];
+      return Array.isArray(p) ? p : [];
+    }
+
+    function getCurrentImageItem() {
+      return getCurrentItems().find((it) => it.key === state.activeImageKey) || getCurrentItems()[0] || null;
+    }
+
+    function getAnnotations(key) {
+      if (!key) return [];
+      if (!state.annotationsByImage[key]) state.annotationsByImage[key] = [];
+      return state.annotationsByImage[key];
+    }
+
+    function updateHeaderUI() {
+      document.getElementById("project-heading").textContent =
+        state.project ? `Proyecto: ${state.project}` : "Proyecto: Sin seleccionar";
+
+      const badge = document.getElementById("status-badge");
+      const approveBtn = document.getElementById("btn-approve-phase");
+      const isApproved = state.approvedPhases.has(getPhaseKey());
+
+      if (isApproved) {
+        badge.textContent = "✓ Fase aprobada";
+        badge.classList.add("approved");
+        approveBtn.textContent = "✓ Fase aprobada";
+        approveBtn.classList.add("approved");
+      } else {
+        badge.textContent = "● Cambios solicitados";
+        badge.classList.remove("approved");
+        approveBtn.textContent = "✓ Aprobar fase";
+        approveBtn.classList.remove("approved");
+      }
+    }
+
+    function renderSelectorsAndTabs() {
+      const clientesObj = state.catalog?.clientes || {};
+      const clientNames = Object.keys(clientesObj);
+
+      const selClient = document.getElementById("select-client");
+      selClient.innerHTML = clientNames.map((c) => `<option value="${escapeHtml(c)}">Cliente: ${escapeHtml(c)}</option>`).join("");
+      if (!clientNames.includes(state.client)) state.client = clientNames[0] || "";
+      selClient.value = state.client;
+
+      const proyectosObj = clientesObj[state.client] || {};
+      const projectNames = Object.keys(proyectosObj);
+      const selProject = document.getElementById("select-project");
+      selProject.innerHTML = projectNames.map((p) => `<option value="${escapeHtml(p)}">Proyecto: ${escapeHtml(p)}</option>`).join("");
+      if (!projectNames.includes(state.project)) state.project = projectNames[0] || "";
+      selProject.value = state.project;
+
+      const fasesObj = proyectosObj[state.project] || {};
+      const phaseNames = Object.keys(fasesObj);
+      if (!phaseNames.includes(state.phase)) state.phase = phaseNames[0] || "";
+
+      const tabsEl = document.getElementById("phase-tabs");
+      tabsEl.innerHTML = phaseNames.map((f) => `
+        <button type="button" class="phase-tab ${f === state.phase ? "active" : ""}" data-phase="${escapeHtml(f)}">
+          ${escapeHtml(f)}
+        </button>
+      `).join("");
+
+      tabsEl.querySelectorAll(".phase-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.phase = btn.dataset.phase;
+          const items = getCurrentItems();
+          state.activeImageKey = items[0]?.key || "";
+          updateHeaderUI();
+          renderSelectorsAndTabs();
+          renderThumbs();
+          loadActiveImage();
+        });
       });
-      updateSelectionUI();
-    });
 
-    function saveSnapshot() {
-      historyStack.push(canvas.toDataURL("image/png"));
-      if (historyStack.length > 25) historyStack.shift();
+      updateHeaderUI();
     }
 
-    function restoreSnapshot(dataUrl) {
-      const img = new Image();
-      img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      };
-      img.src = dataUrl;
+    function renderThumbs() {
+      const items = getCurrentItems();
+      const thumbsList = document.getElementById("thumbs-list");
+      const meta = document.getElementById("catalog-meta");
+      const selSummary = document.getElementById("selection-summary");
+
+      const updatedStr = state.catalog?.updatedAt
+        ? `Actualizado: ${new Date(state.catalog.updatedAt).toLocaleString("es-ES")}`
+        : "Catálogo R2";
+      meta.textContent = `${updatedStr} · ${items.length} vista(s) en ${state.phase || "fase"}`;
+
+      const selectedInPhase = items.filter((it) => state.selectedKeys.has(it.key)).length;
+      selSummary.textContent = `${selectedInPhase} seleccionadas`;
+
+      if (!items.length) {
+        thumbsList.innerHTML = `<span style="font-size:12px;color:var(--muted);">No hay imágenes en esta fase.</span>`;
+        return;
+      }
+
+      if (!items.some((it) => it.key === state.activeImageKey)) {
+        state.activeImageKey = items[0].key;
+      }
+
+      thumbsList.innerHTML = items.map((item, idx) => {
+        const isActive = item.key === state.activeImageKey;
+        const isSelected = state.selectedKeys.has(item.key);
+        return `
+          <div class="thumb-card ${isActive ? "active-view" : ""} ${isSelected ? "selected" : ""}" data-key="${escapeHtml(item.key)}">
+            <div class="thumb-top">
+              <label onclick="event.stopPropagation()">
+                <input type="checkbox" class="thumb-check" data-key="${escapeHtml(item.key)}" ${isSelected ? "checked" : ""} />
+                Sel.
+              </label>
+              <span>#${idx + 1}</span>
+            </div>
+            <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.archivo)}" loading="lazy" />
+            <div class="thumb-name" title="${escapeHtml(item.archivo)}">${escapeHtml(item.archivo)}</div>
+          </div>
+        `;
+      }).join("");
+
+      thumbsList.querySelectorAll(".thumb-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.activeImageKey = card.dataset.key;
+          renderThumbs();
+          loadActiveImage();
+        });
+      });
+
+      thumbsList.querySelectorAll(".thumb-check").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const key = cb.dataset.key;
+          if (cb.checked) state.selectedKeys.add(key);
+          else state.selectedKeys.delete(key);
+          renderThumbs();
+        });
+      });
     }
 
-    function openEditor(url, fileName) {
-      currentFileName = fileName.replace(/\.[^.]+$/, "") + "-anotada.png";
-      drawTitle.textContent = `Anotando: ${fileName}`;
-      historyStack = [];
-      modal.style.display = "flex";
+    function applyZoomDisplay() {
+      if (!baseWidth || !baseHeight) return;
+      if (state.fitMode) {
+        const maxW = Math.max(280, window.innerWidth - 64);
+        const maxH = Math.max(240, window.innerHeight - 250);
+        state.zoom = Math.min(maxW / baseWidth, maxH / baseHeight, 1);
+      }
+      canvas.style.width = `${Math.round(baseWidth * state.zoom)}px`;
+      canvas.style.height = `${Math.round(baseHeight * state.zoom)}px`;
+      document.getElementById("zoom-label").textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function drawSingleAnnotation(targetCtx, ann, pinNumber) {
+      targetCtx.save();
+      targetCtx.strokeStyle = ann.color;
+      targetCtx.fillStyle = ann.color;
+      targetCtx.lineWidth = ann.lineWidth;
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+
+      if (ann.type === "pen" && Array.isArray(ann.points) && ann.points.length > 1) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(ann.points[0].x, ann.points[0].y);
+        for (let i = 1; i < ann.points.length; i++) {
+          targetCtx.lineTo(ann.points[i].x, ann.points[i].y);
+        }
+        targetCtx.stroke();
+      } else if (ann.type === "circle") {
+        const rx = Math.abs(ann.x2 - ann.x1) / 2;
+        const ry = Math.abs(ann.y2 - ann.y1) / 2;
+        const cx = (ann.x1 + ann.x2) / 2;
+        const cy = (ann.y1 + ann.y2) / 2;
+        targetCtx.beginPath();
+        targetCtx.ellipse(cx, cy, Math.max(2, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
+        targetCtx.stroke();
+      } else if (ann.type === "arrow") {
+        targetCtx.beginPath();
+        targetCtx.moveTo(ann.x1, ann.y1);
+        targetCtx.lineTo(ann.x2, ann.y2);
+        targetCtx.stroke();
+
+        const angle = Math.atan2(ann.y2 - ann.y1, ann.x2 - ann.x1);
+        const headLen = Math.max(12, ann.lineWidth * 3.5);
+        targetCtx.beginPath();
+        targetCtx.moveTo(ann.x2, ann.y2);
+        targetCtx.lineTo(ann.x2 - headLen * Math.cos(angle - Math.PI / 6), ann.y2 - headLen * Math.sin(angle - Math.PI / 6));
+        targetCtx.moveTo(ann.x2, ann.y2);
+        targetCtx.lineTo(ann.x2 - headLen * Math.cos(angle + Math.PI / 6), ann.y2 - headLen * Math.sin(angle + Math.PI / 6));
+        targetCtx.stroke();
+      } else if (ann.type === "pin") {
+        const r = Math.max(12, ann.lineWidth * 3.2);
+        targetCtx.beginPath();
+        targetCtx.arc(ann.x, ann.y, r, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeStyle = "#ffffff";
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillText(String(pinNumber), ann.x, ann.y + 0.5);
+      }
+
+      targetCtx.restore();
+    }
+
+    function renderCanvas() {
+      const item = getCurrentImageItem();
+      if (!item) {
+        canvas.style.display = "none";
+        emptyState.style.display = "block";
+        return;
+      }
+      canvas.style.display = "block";
+      emptyState.style.display = "none";
+
+      canvas.width = baseWidth;
+      canvas.height = baseHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (baseImage) {
+        ctx.drawImage(baseImage, 0, 0, baseWidth, baseHeight);
+      } else {
+        ctx.fillStyle = "#141822";
+        ctx.fillRect(0, 0, baseWidth, baseHeight);
+      }
+
+      const anns = getAnnotations(item.key);
+      let pinCounter = 1;
+      for (const ann of anns) {
+        drawSingleAnnotation(ctx, ann, ann.type === "pin" ? pinCounter++ : null);
+      }
+      if (previewShape) {
+        drawSingleAnnotation(ctx, previewShape, previewShape.type === "pin" ? pinCounter : null);
+      }
+    }
+
+    function loadActiveImage() {
+      const item = getCurrentImageItem();
+      if (!item) {
+        baseImage = null;
+        renderCanvas();
+        return;
+      }
 
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
-        const maxW = Math.min(window.innerWidth * 0.85, 1200);
-        const maxH = Math.min(window.innerHeight * 0.72, 800);
-        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        saveSnapshot();
+        const maxNatW = 1400;
+        const scale = img.width > maxNatW ? maxNatW / img.width : 1;
+        baseWidth = Math.max(1, Math.round(img.width * scale));
+        baseHeight = Math.max(1, Math.round(img.height * scale));
+        baseImage = img;
+        applyZoomDisplay();
+        renderCanvas();
       };
       img.onerror = () => {
-        alert("No se pudo cargar la imagen en el lienzo (revisa los permisos CORS de R2).");
+        baseImage = null;
+        baseWidth = 960;
+        baseHeight = 540;
+        applyZoomDisplay();
+        renderCanvas();
       };
-      img.src = url;
+      img.src = item.url;
     }
 
-    function getCanvasPos(e) {
+    function getCanvasCoords(e) {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
       return {
-        x: (clientX - rect.left) * scaleX,
-        y: (clientY - rect.top) * scaleY,
+        x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((e.clientY - rect.top) / rect.height) * canvas.height
       };
     }
 
-    function startDraw(e) {
-      e.preventDefault();
-      drawing = true;
-      const pos = getCanvasPos(e);
-      ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y);
-      ctx.strokeStyle = drawColor.value;
-      ctx.lineWidth = Number(drawSize.value);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+    canvas.addEventListener("pointerdown", (e) => {
+      const item = getCurrentImageItem();
+      if (!item) return;
+      canvas.setPointerCapture(e.pointerId);
+      const pos = getCanvasCoords(e);
+      const anns = getAnnotations(item.key);
+
+      if (state.tool === "pin") {
+        anns.push({
+          type: "pin",
+          x: pos.x,
+          y: pos.y,
+          color: state.color,
+          lineWidth: state.lineWidth,
+          role: state.role
+        });
+        renderCanvas();
+        return;
+      }
+
+      isDrawing = true;
+      if (state.tool === "pen") {
+        currentStroke = {
+          type: "pen",
+          points: [pos],
+          color: state.color,
+          lineWidth: state.lineWidth,
+          role: state.role
+        };
+        previewShape = currentStroke;
+      } else {
+        currentStroke = {
+          type: state.tool,
+          x1: pos.x,
+          y1: pos.y,
+          x2: pos.x,
+          y2: pos.y,
+          color: state.color,
+          lineWidth: state.lineWidth,
+          role: state.role
+        };
+        previewShape = currentStroke;
+      }
+      renderCanvas();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDrawing || !currentStroke) return;
+      const pos = getCanvasCoords(e);
+      if (currentStroke.type === "pen") {
+        currentStroke.points.push(pos);
+      } else {
+        currentStroke.x2 = pos.x;
+        currentStroke.y2 = pos.y;
+      }
+      renderCanvas();
+    });
+
+    function finishStroke() {
+      if (!isDrawing || !currentStroke) return;
+      isDrawing = false;
+      const item = getCurrentImageItem();
+      if (item) {
+        getAnnotations(item.key).push(currentStroke);
+      }
+      currentStroke = null;
+      previewShape = null;
+      renderCanvas();
     }
 
-    function moveDraw(e) {
-      if (!drawing) return;
-      e.preventDefault();
-      const pos = getCanvasPos(e);
-      ctx.lineTo(pos.x, pos.y);
-      ctx.stroke();
-    }
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
 
-    function endDraw() {
-      if (!drawing) return;
-      drawing = false;
-      ctx.closePath();
-      saveSnapshot();
-    }
+    // Controles superiores e inferiores
+    document.getElementById("select-client").addEventListener("change", (e) => {
+      state.client = e.target.value;
+      state.project = "";
+      state.phase = "";
+      state.activeImageKey = "";
+      renderSelectorsAndTabs();
+      renderThumbs();
+      loadActiveImage();
+    });
 
-    canvas.addEventListener("mousedown", startDraw);
-    canvas.addEventListener("mousemove", moveDraw);
-    window.addEventListener("mouseup", endDraw);
+    document.getElementById("select-project").addEventListener("change", (e) => {
+      state.project = e.target.value;
+      state.phase = "";
+      state.activeImageKey = "";
+      renderSelectorsAndTabs();
+      renderThumbs();
+      loadActiveImage();
+    });
 
-    canvas.addEventListener("touchstart", startDraw, { passive: false });
-    canvas.addEventListener("touchmove", moveDraw, { passive: false });
-    window.addEventListener("touchend", endDraw);
+    document.querySelectorAll(".role-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".role-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.role = btn.dataset.role;
+      });
+    });
+
+    document.getElementById("btn-approve-phase").addEventListener("click", () => {
+      const pk = getPhaseKey();
+      if (state.approvedPhases.has(pk)) state.approvedPhases.delete(pk);
+      else state.approvedPhases.add(pk);
+      updateHeaderUI();
+    });
+
+    document.getElementById("btn-clear-selection").addEventListener("click", () => {
+      const items = getCurrentItems();
+      items.forEach((it) => state.selectedKeys.delete(it.key));
+      renderThumbs();
+    });
+
+    document.querySelectorAll(".tool-btn[data-tool]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tool-btn[data-tool]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.tool = btn.dataset.tool;
+      });
+    });
+
+    document.querySelectorAll(".color-dot").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".color-dot").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.color = btn.dataset.color;
+      });
+    });
+
+    document.querySelectorAll(".size-dot").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".size-dot").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.lineWidth = Number(btn.dataset.size);
+      });
+    });
 
     document.getElementById("btn-undo").addEventListener("click", () => {
-      if (historyStack.length > 1) {
-        historyStack.pop();
-        restoreSnapshot(historyStack[historyStack.length - 1]);
+      const item = getCurrentImageItem();
+      if (!item) return;
+      const anns = getAnnotations(item.key);
+      anns.pop();
+      renderCanvas();
+    });
+
+    document.getElementById("btn-clear-annotations").addEventListener("click", () => {
+      const item = getCurrentImageItem();
+      if (!item) return;
+      state.annotationsByImage[item.key] = [];
+      renderCanvas();
+    });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      state.fitMode = false;
+      state.zoom = Math.min(3, Number((state.zoom + 0.15).toFixed(2)));
+      applyZoomDisplay();
+    });
+
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      state.fitMode = false;
+      state.zoom = Math.max(0.2, Number((state.zoom - 0.15).toFixed(2)));
+      applyZoomDisplay();
+    });
+
+    document.getElementById("btn-zoom-fit").addEventListener("click", () => {
+      state.fitMode = true;
+      applyZoomDisplay();
+    });
+
+    document.getElementById("btn-download").addEventListener("click", () => {
+      const item = getCurrentImageItem();
+      if (!item) return;
+      try {
+        const link = document.createElement("a");
+        link.download = item.archivo.replace(/\.[^.]+$/, "") + "-revisada.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (err) {
+        alert("No se pudo exportar la imagen (revisa la configuración CORS en tu bucket R2).");
       }
     });
 
-    document.getElementById("btn-clear-canvas").addEventListener("click", () => {
-      if (historyStack.length > 0) {
-        restoreSnapshot(historyStack[0]);
-        historyStack = [historyStack[0]];
-      }
+    window.addEventListener("resize", () => {
+      if (state.fitMode) applyZoomDisplay();
     });
 
-    document.getElementById("btn-download-img").addEventListener("click", () => {
-      const link = document.createElement("a");
-      link.download = currentFileName;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    });
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
-    document.getElementById("btn-close-modal").addEventListener("click", () => {
-      modal.style.display = "none";
-      drawing = false;
-    });
-
-    async function loadCatalog() {
-      const container = document.getElementById("catalog-app");
+    async function init() {
       try {
         const res = await fetch("./data/catalog.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("No se pudo cargar data/catalog.json");
-        const data = await res.json();
-        const clientes = data.clientes || {};
-        const clienteNames = Object.keys(clientes);
-
-        if (clienteNames.length === 0) {
-          container.innerHTML = "<p>No hay imágenes catalogadas todavía.</p>";
-          return;
-        }
-
-        container.innerHTML = clienteNames.map((cliente) => {
-          const proyectos = clientes[cliente] || {};
-          const proyectosHtml = Object.keys(proyectos).map((proyecto) => {
-            const fases = proyectos[proyecto] || {};
-            const fasesHtml = Object.keys(fases).map((fase) => {
-              const items = fases[fase] || [];
-              const imgsHtml = items.map((item) => {
-                const checked = selectedKeys.has(item.key) ? "checked" : "";
-                const selectedClass = selectedKeys.has(item.key) ? "is-selected" : "";
-                return `
-                  <figure class="img-card ${selectedClass}">
-                    <div class="img-card-top">
-                      <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;">
-                        <input type="checkbox" class="img-select-checkbox" data-key="${item.key}" ${checked} />
-                        Seleccionar
-                      </label>
-                      <button type="button" class="btn-secondary btn-annotate" data-url="${item.url}" data-name="${item.archivo}" style="font-size:11px;padding:3px 7px;">
-                        Dibujar
-                      </button>
-                    </div>
-                    <img src="${item.url}" alt="${item.archivo}" class="img-preview-click" data-url="${item.url}" data-name="${item.archivo}" />
-                    <figcaption>${item.archivo}</figcaption>
-                  </figure>
-                `;
-              }).join("");
-
-              return `
-                <div>
-                  <h4>Fase: ${fase}</h4>
-                  <div class="grid-images">${imgsHtml}</div>
-                </div>
-              `;
-            }).join("");
-
-            return `<section><h3>Proyecto: ${proyecto}</h3>${fasesHtml}</section>`;
-          }).join("");
-
-          return `<article><h2>Cliente: ${cliente}</h2>${proyectosHtml}</article>`;
-        }).join("");
-
-        container.querySelectorAll(".img-select-checkbox").forEach((cb) => {
-          cb.addEventListener("change", () => {
-            const key = cb.dataset.key;
-            const card = cb.closest(".img-card");
-            if (cb.checked) {
-              selectedKeys.add(key);
-              card?.classList.add("is-selected");
-            } else {
-              selectedKeys.delete(key);
-              card?.classList.remove("is-selected");
-            }
-            updateSelectionUI();
-          });
-        });
-
-        container.querySelectorAll(".btn-annotate, .img-preview-click").forEach((el) => {
-          el.addEventListener("click", () => {
-            openEditor(el.dataset.url, el.dataset.name);
-          });
-        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.catalog = await res.json();
+        renderSelectorsAndTabs();
+        renderThumbs();
+        loadActiveImage();
       } catch (err) {
-        container.innerHTML = `<p>Error cargando el catálogo: ${err.message}</p>`;
+        document.getElementById("catalog-meta").textContent = `Error cargando data/catalog.json: ${err.message}`;
+        emptyState.textContent = "No se pudo cargar ./data/catalog.json desde el repositorio.";
+        emptyState.style.display = "block";
       }
     }
 
-    loadCatalog();
+    init();
   </script>
 </body>
 </html>
