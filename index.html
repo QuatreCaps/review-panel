@@ -216,34 +216,54 @@
       cursor: wait;
     }
 
+    /* Cuerpo principal: columna de miniaturas a la izquierda + lienzo a la derecha */
+    .workspace-body {
+      flex: 1;
+      display: flex;
+      min-height: calc(100vh - 60px);
+    }
+
     .thumbs-bar {
+      width: 228px;
+      flex: 0 0 228px;
       background: #12151d;
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      border-right: 1px solid var(--border);
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
+      position: sticky;
+      top: 60px;
     }
 
     .thumbs-header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 6px;
       font-size: 12px;
       color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .thumbs-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .thumbs-list {
       display: flex;
+      flex-direction: column;
       gap: 10px;
-      overflow-x: auto;
-      padding-bottom: 4px;
     }
 
     .thumb-card {
-      flex: 0 0 132px;
+      width: 100%;
       background: var(--panel);
       border: 2px solid var(--border);
       border-radius: 8px;
@@ -281,7 +301,7 @@
 
     .thumb-card img {
       width: 100%;
-      height: 76px;
+      height: 110px;
       object-fit: cover;
       border-radius: 5px;
       background: #090b10;
@@ -297,7 +317,8 @@
 
     .stage-wrap {
       flex: 1;
-      padding: 20px 16px 96px;
+      min-width: 0;
+      padding: 20px 20px 96px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -325,10 +346,28 @@
     .dock-wrap {
       position: fixed;
       bottom: 16px;
-      left: 50%;
+      left: calc(50% + 114px);
       transform: translateX(-50%);
       z-index: 35;
-      max-width: 96vw;
+      max-width: calc(96vw - 228px);
+    }
+
+    @media (max-width: 768px) {
+      .workspace-body {
+        flex-direction: column;
+      }
+      .thumbs-bar {
+        width: 100%;
+        flex: none;
+        max-height: 220px;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .dock-wrap {
+        left: 50%;
+        max-width: 96vw;
+      }
     }
 
     .dock {
@@ -441,29 +480,31 @@
       </div>
       <button type="button" class="btn-approve" id="btn-approve-phase">Aprobar fase</button>
       <button type="button" class="btn-icon" id="btn-download" title="Descargar imagen con anotaciones">PNG</button>
-      <button type="button" class="btn-icon" id="btn-download-pdf" title="Descargar PDF con las imágenes (seleccionadas o todas las de la fase)">PDF</button>
+      <button type="button" class="btn-icon" id="btn-download-pdf" title="Descargar PDF con todas las imágenes de la fase">PDF</button>
     </div>
   </header>
 
-  <section class="thumbs-bar">
-    <div class="thumbs-header">
-      <span id="catalog-meta">Cargando catalogo...</span>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span id="selection-summary">0 seleccionadas</span>
-        <button type="button" class="tool-btn" id="btn-clear-selection">Limpiar seleccion</button>
+  <div class="workspace-body">
+    <aside class="thumbs-bar">
+      <div class="thumbs-header">
+        <span id="catalog-meta">Cargando catalogo...</span>
+        <div class="thumbs-actions-row">
+          <span id="selection-summary">0 seleccionadas</span>
+          <button type="button" class="tool-btn" id="btn-clear-selection">Limpiar</button>
+        </div>
       </div>
-    </div>
-    <div class="thumbs-list" id="thumbs-list"></div>
-  </section>
+      <div class="thumbs-list" id="thumbs-list"></div>
+    </aside>
 
-  <main class="stage-wrap">
-    <div class="canvas-frame" id="canvas-frame">
-      <canvas id="review-canvas"></canvas>
-      <div class="empty-state" id="empty-state" style="display:none;">
-        No hay imagenes disponibles en esta seleccion.
+    <main class="stage-wrap">
+      <div class="canvas-frame" id="canvas-frame">
+        <canvas id="review-canvas"></canvas>
+        <div class="empty-state" id="empty-state" style="display:none;">
+          No hay imagenes disponibles en esta seleccion.
+        </div>
       </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <div class="dock-wrap">
     <div class="dock">
@@ -697,9 +738,10 @@
 
     function applyZoomDisplay() {
       if (!baseWidth || !baseHeight) return;
+      const sideOffset = window.innerWidth > 768 ? 292 : 64;
       if (state.fitMode) {
-        const maxW = Math.max(280, window.innerWidth - 64);
-        const maxH = Math.max(240, window.innerHeight - 250);
+        const maxW = Math.max(280, window.innerWidth - sideOffset);
+        const maxH = Math.max(240, window.innerHeight - 210);
         state.zoom = Math.min(maxW / baseWidth, maxH / baseHeight, 1);
       }
       canvas.style.width = Math.round(baseWidth * state.zoom) + "px";
@@ -1065,12 +1107,10 @@
         return;
       }
 
-      const phaseItems = getCurrentItems();
-      const selectedItems = phaseItems.filter((it) => state.selectedKeys.has(it.key));
-      const targetItems = selectedItems.length > 0 ? selectedItems : phaseItems;
+      const targetItems = getCurrentItems();
 
       if (!targetItems.length) {
-        alert("No hay imagenes para exportar a PDF.");
+        alert("No hay imagenes en esta fase para exportar a PDF.");
         return;
       }
 
@@ -1098,7 +1138,7 @@
             doc.setTextColor(243, 244, 246);
             doc.setFontSize(11);
             doc.text(
-              (state.project || "Proyecto") + " · " + (state.phase || "Fase") + " · " + (item.archivo || "Imagen"),
+              (state.project || "Proyecto") + " · " + (state.phase || "Fase") + " · " + (item.archivo || "Imagen") + " (" + (i + 1) + "/" + targetItems.length + ")",
               12,
               10
             );
@@ -1127,7 +1167,7 @@
 
         const safeProject = (state.project || "proyecto").replace(/[^a-zA-Z0-9_-]+/g, "_");
         const safePhase = (state.phase || "fase").replace(/[^a-zA-Z0-9_-]+/g, "_");
-        doc.save(safeProject + "-" + safePhase + "-imagenes.pdf");
+        doc.save(safeProject + "-" + safePhase + "-todas.pdf");
       } catch (err) {
         alert("Error al generar el PDF: " + err.message);
       } finally {
