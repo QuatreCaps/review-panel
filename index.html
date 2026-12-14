@@ -1,50 +1,417 @@
-<div id="catalog-app">Cargando catálogo...</div>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Revisión — QuatreCaps</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      padding: 20px;
+    }
+    .page-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0 0 16px; font-size: 24px; }
+    h2 { margin: 24px 0 10px; font-size: 20px; }
+    h3 { margin: 16px 0 8px; font-size: 17px; }
+    h4 { margin: 12px 0 8px; font-size: 15px; color: #374151; }
 
-<script>
-  async function loadCatalog() {
-    const container = document.getElementById("catalog-app");
-    try {
-      const res = await fetch("./data/catalog.json", { cache: "no-store" });
-      if (!res.ok) throw new Error("No se pudo cargar data/catalog.json");
-      const data = await res.json();
-      const clientes = data.clientes || {};
+    #selection-bar {
+      display: none;
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      background: #111827;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
 
-      const clienteNames = Object.keys(clientes);
-      if (clienteNames.length === 0) {
-        container.innerHTML = "<p>No hay imágenes catalogadas todavía.</p>";
-        return;
+    .grid-images {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .img-card {
+      margin: 0;
+      border: 2px solid #e5e7eb;
+      padding: 8px;
+      border-radius: 8px;
+      background: #fff;
+      transition: border-color 0.15s ease;
+    }
+    .img-card.is-selected {
+      border-color: #2563eb;
+    }
+    .img-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .img-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .img-card figcaption {
+      font-size: 12px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .btn-secondary {
+      padding: 6px 10px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #111827;
+    }
+    .btn-dark {
+      padding: 6px 10px;
+      border: 1px solid #374151;
+      background: #1f2937;
+      color: #fff;
+    }
+    .btn-green {
+      padding: 6px 12px;
+      border: none;
+      background: #16a34a;
+      color: #fff;
+    }
+    .btn-red {
+      padding: 6px 12px;
+      border: none;
+      background: #dc2626;
+      color: #fff;
+    }
+
+    #draw-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.78);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #fff;
+      color: #111827;
+      border-radius: 10px;
+      max-width: 96vw;
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .modal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f9fafb;
+    }
+    .modal-canvas-wrap {
+      overflow: auto;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111827;
+    }
+    #draw-canvas {
+      max-width: 100%;
+      max-height: 76vh;
+      background: #000;
+      border-radius: 4px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <h1>Panel de Revisión</h1>
+
+    <div id="selection-bar">
+      <span id="selection-count">0 imágenes seleccionadas</span>
+      <button type="button" id="btn-clear-selection" class="btn-dark">Limpiar selección</button>
+    </div>
+
+    <div id="catalog-app">Cargando catálogo...</div>
+  </div>
+
+  <div id="draw-modal">
+    <div class="modal-box">
+      <div class="modal-toolbar">
+        <strong id="draw-title" style="margin-right:auto;font-size:14px;">Anotar imagen</strong>
+        <label style="font-size:13px;display:flex;align-items:center;gap:4px;">
+          Color:
+          <input type="color" id="draw-color" value="#ef4444" />
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:4px;">
+          Grosor:
+          <input type="range" id="draw-size" min="2" max="16" value="4" />
+        </label>
+        <button type="button" id="btn-undo" class="btn-secondary">Deshacer</button>
+        <button type="button" id="btn-clear-canvas" class="btn-secondary">Borrar trazos</button>
+        <button type="button" id="btn-download-img" class="btn-green">Descargar PNG</button>
+        <button type="button" id="btn-close-modal" class="btn-red">Cerrar</button>
+      </div>
+      <div class="modal-canvas-wrap">
+        <canvas id="draw-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const selectedKeys = new Set();
+    const selectionBar = document.getElementById("selection-bar");
+    const selectionCount = document.getElementById("selection-count");
+    const btnClearSelection = document.getElementById("btn-clear-selection");
+
+    const modal = document.getElementById("draw-modal");
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    const drawTitle = document.getElementById("draw-title");
+    const drawColor = document.getElementById("draw-color");
+    const drawSize = document.getElementById("draw-size");
+
+    let currentFileName = "anotacion.png";
+    let drawing = false;
+    let historyStack = [];
+
+    function updateSelectionUI() {
+      const count = selectedKeys.size;
+      selectionCount.textContent = count === 1 ? "1 imagen seleccionada" : `${count} imágenes seleccionadas`;
+      selectionBar.style.display = count > 0 ? "flex" : "none";
+    }
+
+    btnClearSelection.addEventListener("click", () => {
+      selectedKeys.clear();
+      document.querySelectorAll(".img-select-checkbox").forEach((cb) => {
+        cb.checked = false;
+        cb.closest(".img-card")?.classList.remove("is-selected");
+      });
+      updateSelectionUI();
+    });
+
+    function saveSnapshot() {
+      historyStack.push(canvas.toDataURL("image/png"));
+      if (historyStack.length > 25) historyStack.shift();
+    }
+
+    function restoreSnapshot(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      };
+      img.src = dataUrl;
+    }
+
+    function openEditor(url, fileName) {
+      currentFileName = fileName.replace(/\.[^.]+$/, "") + "-anotada.png";
+      drawTitle.textContent = `Anotando: ${fileName}`;
+      historyStack = [];
+      modal.style.display = "flex";
+
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const maxW = Math.min(window.innerWidth * 0.85, 1200);
+        const maxH = Math.min(window.innerHeight * 0.72, 800);
+        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        saveSnapshot();
+      };
+      img.onerror = () => {
+        alert("No se pudo cargar la imagen en el lienzo (revisa los permisos CORS de R2).");
+      };
+      img.src = url;
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY,
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const pos = getCanvasPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      ctx.strokeStyle = drawColor.value;
+      ctx.lineWidth = Number(drawSize.value);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getCanvasPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endDraw() {
+      if (!drawing) return;
+      drawing = false;
+      ctx.closePath();
+      saveSnapshot();
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    document.getElementById("btn-undo").addEventListener("click", () => {
+      if (historyStack.length > 1) {
+        historyStack.pop();
+        restoreSnapshot(historyStack[historyStack.length - 1]);
       }
+    });
 
-      container.innerHTML = clienteNames.map((cliente) => {
-        const proyectos = clientes[cliente] || {};
-        const proyectosHtml = Object.keys(proyectos).map((proyecto) => {
-          const fases = proyectos[proyecto] || {};
-          const fasesHtml = Object.keys(fases).map((fase) => {
-            const items = fases[fase] || [];
-            const imgsHtml = items.map((item) => `
-              <figure style="margin:0;">
-                <img src="${item.url}" alt="${item.archivo}" style="max-width:220px;display:block;border-radius:6px;" />
-                <figcaption style="font-size:12px;">${item.archivo}</figcaption>
-              </figure>
-            `).join("");
+    document.getElementById("btn-clear-canvas").addEventListener("click", () => {
+      if (historyStack.length > 0) {
+        restoreSnapshot(historyStack[0]);
+        historyStack = [historyStack[0]];
+      }
+    });
 
-            return `
-              <div style="margin:12px 0;">
-                <h4>Fase: ${fase}</h4>
-                <div style="display:flex;flex-wrap:wrap;gap:12px;">${imgsHtml}</div>
-              </div>
-            `;
+    document.getElementById("btn-download-img").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = currentFileName;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    document.getElementById("btn-close-modal").addEventListener("click", () => {
+      modal.style.display = "none";
+      drawing = false;
+    });
+
+    async function loadCatalog() {
+      const container = document.getElementById("catalog-app");
+      try {
+        const res = await fetch("./data/catalog.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("No se pudo cargar data/catalog.json");
+        const data = await res.json();
+        const clientes = data.clientes || {};
+        const clienteNames = Object.keys(clientes);
+
+        if (clienteNames.length === 0) {
+          container.innerHTML = "<p>No hay imágenes catalogadas todavía.</p>";
+          return;
+        }
+
+        container.innerHTML = clienteNames.map((cliente) => {
+          const proyectos = clientes[cliente] || {};
+          const proyectosHtml = Object.keys(proyectos).map((proyecto) => {
+            const fases = proyectos[proyecto] || {};
+            const fasesHtml = Object.keys(fases).map((fase) => {
+              const items = fases[fase] || [];
+              const imgsHtml = items.map((item) => {
+                const checked = selectedKeys.has(item.key) ? "checked" : "";
+                const selectedClass = selectedKeys.has(item.key) ? "is-selected" : "";
+                return `
+                  <figure class="img-card ${selectedClass}">
+                    <div class="img-card-top">
+                      <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                        <input type="checkbox" class="img-select-checkbox" data-key="${item.key}" ${checked} />
+                        Seleccionar
+                      </label>
+                      <button type="button" class="btn-secondary btn-annotate" data-url="${item.url}" data-name="${item.archivo}" style="font-size:11px;padding:3px 7px;">
+                        Dibujar
+                      </button>
+                    </div>
+                    <img src="${item.url}" alt="${item.archivo}" class="img-preview-click" data-url="${item.url}" data-name="${item.archivo}" />
+                    <figcaption>${item.archivo}</figcaption>
+                  </figure>
+                `;
+              }).join("");
+
+              return `
+                <div>
+                  <h4>Fase: ${fase}</h4>
+                  <div class="grid-images">${imgsHtml}</div>
+                </div>
+              `;
+            }).join("");
+
+            return `<section><h3>Proyecto: ${proyecto}</h3>${fasesHtml}</section>`;
           }).join("");
 
-          return `<section style="margin-bottom:20px;"><h3>Proyecto: ${proyecto}</h3>${fasesHtml}</section>`;
+          return `<article><h2>Cliente: ${cliente}</h2>${proyectosHtml}</article>`;
         }).join("");
 
-        return `<article style="margin-bottom:28px;"><h2>Cliente: ${cliente}</h2>${proyectosHtml}</article>`;
-      }).join("");
-    } catch (err) {
-      container.innerHTML = `<p>Error cargando el catálogo: ${err.message}</p>`;
-    }
-  }
+        container.querySelectorAll(".img-select-checkbox").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const key = cb.dataset.key;
+            const card = cb.closest(".img-card");
+            if (cb.checked) {
+              selectedKeys.add(key);
+              card?.classList.add("is-selected");
+            } else {
+              selectedKeys.delete(key);
+              card?.classList.remove("is-selected");
+            }
+            updateSelectionUI();
+          });
+        });
 
-  loadCatalog();
-</script>
+        container.querySelectorAll(".btn-annotate, .img-preview-click").forEach((el) => {
+          el.addEventListener("click", () => {
+            openEditor(el.dataset.url, el.dataset.name);
+          });
+        });
+      } catch (err) {
+        container.innerHTML = `<p>Error cargando el catálogo: ${err.message}</p>`;
+      }
+    }
+
+    loadCatalog();
+  </script>
+</body>
+</html>
